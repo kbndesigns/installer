@@ -1,432 +1,181 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport"
-    content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <meta name="theme-color" content="#3B82F6">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="KBN TaskApp">
-  <link rel="manifest" href="manifest.json">
-  <link rel="icon" type="image/png" href="https://lh3.googleusercontent.com/d/1H_eLljrOQ03gk1CXoB_odFrtjOdjTW26">
-  <link rel="apple-touch-icon" href="https://lh3.googleusercontent.com/d/1H_eLljrOQ03gk1CXoB_odFrtjOdjTW26">
-  <link rel="shortcut icon" href="https://lh3.googleusercontent.com/d/1H_eLljrOQ03gk1CXoB_odFrtjOdjTW26">
-  <title>KBN TaskApp</title>
-
-  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preconnect" href="https://kbndesigns.com">
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <!-- External Assets -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-  <link
-    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800&display=swap"
-    rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" defer></script>
-  <!-- ── App Config: GAS_URL aur constants — sirf yahan change karo ── -->
-  <script src="appconfig.js"></script>
-  
-  <!-- Firebase client — live ver listener (Phase 2) -->
-  <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
-  
-  <!-- ── App Core: GAS bridge + date/string utilities ── -->
-  <script src="app.js"></script>
-  <!-- Early session check: prevents login screen flash when valid session exists -->
-  <script>
-    (function () {
-      try {
-        var raw = localStorage.getItem('kbndesigns_session_v1');
-        if (raw) {
-          var s = JSON.parse(raw);
-          var validName = s && s.user && s.user.name && s.user.name !== 'User' && s.user.name !== 'Staff' && s.user.name.trim() !== '';
-          if (s && s.user && s.token && s.user.emp_code && validName && Date.now() < (s.exp || 0)) {
-            // Valid session found early — add pre-hidden class to sLogin
-            // This runs before DOMContentLoaded so we use document.write trick via style
-            // Instead, mark body with a class the CSS can pick up
-            document.documentElement.classList.add('has-session');
-          }
-        }
-      } catch (e) { }
-    })();
-  </script>
-
-  <link rel="stylesheet" href="app.css?v=33">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Challan — KBN Designs</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{--bg:#f4f6fb;--sur:#fff;--tx:#0f172a;--tx2:#475569;--bdr:#e2e8f0;--P:#4f46e5;--R:#dc2626;color-scheme:light}
+body.dark{--bg:#0b1120;--sur:#111827;--tx:#f8fafc;--tx2:#94a3b8;--bdr:#334155;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:14px -apple-system,Inter,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);display:flex;min-height:100vh}
+nav{width:250px;flex:none;background:var(--sur);border-right:1px solid var(--bdr);padding:14px;display:flex;flex-direction:column;gap:5px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand,.user{display:flex;align-items:center;gap:11px;padding-bottom:12px;border-bottom:1px solid var(--bdr);font-weight:700}.brand{font-size:17px}
+.brand i,.av{width:36px;height:36px;border-radius:10px;background:var(--P);color:#fff;display:grid;place-items:center;font-style:normal}.av{border-radius:50%}
+.user small,.sec,.mut{color:var(--tx2);font-weight:400}.user small{display:block;font-size:11px}
+.sec{font-size:11px;font-weight:700;letter-spacing:.08em;margin:14px 4px 4px}
+nav button{display:flex;align-items:center;gap:12px;background:none;border:1px solid transparent;color:var(--tx2);padding:10px;border-radius:10px;font:600 14px inherit;font-family:inherit;cursor:pointer}
+nav button i{width:20px}nav button.on{background:rgba(79,70,229,.1);border-color:rgba(79,70,229,.35);border-left:4px solid var(--P);color:var(--P)}
+.wrap{flex:1;min-width:0}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 24px;background:var(--sur);border-bottom:1px solid var(--bdr)}
+header .row{margin:0}header input{width:280px}
+.head{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px}.head h2{margin:0;font-size:23px}
+.two-col{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
+.cv{position:relative;height:270px}
+.stat span{display:flex;justify-content:space-between;font-weight:600;color:var(--tx2)}.stat i{color:var(--P)}.stat small{color:var(--tx2)}
+main{padding:22px 24px}
+h2{margin-bottom:14px}
+.card{background:var(--sur);border:1px solid var(--bdr);border-radius:14px;padding:16px;margin-bottom:14px;overflow-x:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+label{font-size:12px;color:var(--tx2);display:block}
+input,select,textarea{width:100%;font:inherit;padding:8px;border:1px solid var(--bdr);border-radius:8px;background:var(--sur);color:var(--tx);margin-top:3px}
+table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px solid var(--bdr);text-align:left}th{font-size:12px;color:var(--tx2)}
+.btn{background:var(--P);color:#fff;border:1px solid var(--P);border-radius:8px;padding:8px 14px;cursor:pointer;font:inherit}
+.btn.o{background:none;color:var(--tx);border-color:var(--bdr)}.btn.r{color:var(--R)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.row input,.row select{width:auto;margin:0}
+.stat b{font-size:28px;display:block;margin:8px 0}
+#items input{min-width:70px;margin:0}#items .d{min-width:220px}
+#print{display:none}
+@media(max-width:700px){body{flex-direction:column}nav{width:auto;height:auto;position:static;flex-direction:row;flex-wrap:wrap}.brand,.user,.sec{display:none}header input{width:180px}main{padding:12px}}
+@media print{
+@page{size:A4;margin:8mm}
+body{display:block;background:#fff;color:#000}nav,.wrap{display:none}#print{display:block}
+.copy{font:13px Calibri,Carlito,Arial,sans-serif;color:#000}
+.copy table{border:1.5px solid #000;table-layout:fixed}.copy th,.copy td{color:#000;font-size:13px;padding:2px 5px;border:1px solid #000;overflow-wrap:anywhere}
+.copy th{text-align:center}.copy .c{text-align:center}.copy .b{font-weight:700}
+.copy .items td{border-width:0 1px;height:19px}
+.copy .head{text-align:center;line-height:1.5}.head .t{font-size:18px;font-weight:700}.head .nm{font-size:25px;font-weight:700}.head .g{display:flex;justify-content:space-around}
+.copy tr{break-inside:avoid}
+}
+</style>
 </head>
-
 <body>
-
-  <!-- ═══════════════════════════════════════════════════════════
-     LOGIN SCREEN
-═══════════════════════════════════════════════════════════ -->
-  <div class="scr on" id="sLogin">
-    <div class="login-grid"></div>
-
-    <!-- Mobile top brand (small screens only — CSS handles hide/show) -->
-    <div class="l-mob-brand">
-      <div class="l-mob-logo">
-        <img src="https://lh3.googleusercontent.com/d/1H_eLljrOQ03gk1CXoB_odFrtjOdjTW26" alt="KBN Designs"
-          onerror="this.parentElement.innerHTML='<span class=\'l-mob-txt\'>KBN Designs</span>'">
-      </div>
-    </div>
-
-    <div class="lbox">
-      <div class="l-logo-wrap" id="lDeskLogo">
-        <img src="https://lh3.googleusercontent.com/d/1H_eLljrOQ03gk1CXoB_odFrtjOdjTW26" alt="KBN Designs"
-          onerror="this.style.display='none';document.getElementById('lgFallback').style.display='flex'">
-        <div class="l-logo-fallback" id="lgFallback" style="display:none">JL</div>
-      </div>
-
-      <div class="l-title">Welcome back</div>
-      <div class="l-sub">Sign in to continue</div>
-
-      <div class="l-field">
-        <label>Email</label>
-        <input type="email" id="femail" placeholder="you@kbndesigns.com" autocomplete="email"
-          onkeydown="if(event.key==='Enter')document.getElementById('fpass').focus()">
-        <span class="l-ico"><i class="fas fa-envelope"></i></span>
-      </div>
-
-      <div class="l-field">
-        <label>Password</label>
-        <input type="password" id="fpass" placeholder="••••••••" autocomplete="current-password"
-          onkeydown="if(event.key==='Enter')_doLogin()">
-        <span class="l-ico"><i class="fas fa-lock"></i></span>
-        <button type="button" class="l-eye" id="eyeToggle"
-          onclick="(function(){var i=document.getElementById('fpass'),e=document.getElementById('eyeToggle').querySelector('i');i.type=i.type==='password'?'text':'password';e.className=i.type==='password'?'fas fa-eye':'fas fa-eye-slash';})()"
-          aria-label="Toggle password visibility">
-          <i class="fas fa-eye"></i>
-        </button>
-      </div>
-
-      <button class="l-btn" id="btnLogin" onclick="_doLogin()">
-        Sign In
-      </button>
-      <div class="l-err" id="loginErr"></div>
-      <div class="l-footer">© KBN Designs</div>
-    </div>
-  </div>
-
-  <!-- ═══════════════════════════════════════════════════════════
-     APP SCREEN
-═══════════════════════════════════════════════════════════ -->
-  <!-- Sidebar overlay (mobile tap-to-close) -->
-  <div class="sb-overlay" id="sbOverlay" onclick="_sbClose()"></div>
-
-  <!-- ── SPLASH LOADER — shown during getAllData, hidden once data arrives ── -->
-  <div id="fkSplash" style="display:none;position:fixed;inset:0;z-index:9999;
-    background:linear-gradient(150deg,#111111 0%,#2A2A2A 55%,#3D3D3D 100%);
-    flex-direction:column;align-items:center;justify-content:center;gap:0">
-    <div
-      style="animation:splashPop .5s cubic-bezier(.34,1.56,.64,1) both;display:flex;flex-direction:column;align-items:center;gap:20px">
-      <div style="position:relative;width:92px;height:92px">
-        <div style="position:absolute;inset:0;border-radius:50%;background:#fff;box-shadow:0 4px 20px rgba(0,0,0,.15)">
-        </div>
-        <div
-          style="position:absolute;inset:-5px;border-radius:50%;border:3.5px solid transparent;border-top-color:#111111;border-right-color:#B76E79;animation:fkLogoSpin .9s linear infinite">
-        </div>
-        <img src="https://lh3.googleusercontent.com/d/1H_eLljrOQ03gk1CXoB_odFrtjOdjTW26" alt="KBN Designs"
-          style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:14px;border-radius:50%"
-          onerror="this.style.display='none'">
-      </div>
-      <div style="color:#fff;font-size:22px;font-weight:900;letter-spacing:-.4px;text-align:center;
-        text-shadow:0 2px 12px rgba(0,0,0,.2)">KBN TaskApp</div>
-      <div id="fkSplashMsg" style="color:rgba(255,255,255,.8);font-size:13.5px;font-weight:600;
-        text-align:center;letter-spacing:.2px;margin-top:4px">Loading your workspace…</div>
-      <div style="display:flex;gap:6px;margin-top:12px">
-        <div class="fk-dot" style="animation-delay:0s"></div>
-        <div class="fk-dot" style="animation-delay:.2s"></div>
-        <div class="fk-dot" style="animation-delay:.4s"></div>
-      </div>
-    </div>
-    <div style="position:absolute;bottom:40px;color:rgba(255,255,255,.45);font-size:11px">
-      © 2026 KBN Designs &nbsp;·&nbsp; All rights reserved
-    </div>
-  </div>
-
-  <div class="scr" id="sApp">
-    <!-- Pull-to-refresh indicator (mobile) -->
-    <div id="fkPtr"></div>
-    <!-- Global GAS call loading bar + chip so user always sees activity -->
-    <div id="fkLb"
-      style="position:fixed;top:0;left:0;right:0;height:3px;z-index:9999;background:linear-gradient(90deg,var(--P),var(--Pd),var(--T),var(--G),var(--Pd),var(--P));background-size:300% 100%;animation:loadBarSweep 1.4s linear infinite;opacity:0;transition:opacity .2s;pointer-events:none">
-    </div>
-    <div id="fkBusyChip"
-      style="position:fixed;top:12px;left:50%;transform:translateX(-50%) translateY(-120%);z-index:10000;background:#111827;color:#fff;padding:8px 16px;border-radius:999px;font-size:12px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;align-items:center;gap:8px;opacity:0;transition:transform .22s ease,opacity .22s ease;pointer-events:none">
-      <i class="fas fa-spinner fa-spin"></i><span>Processing…</span>
-    </div>
-
-    <!-- Mobile sidebar overlay -->
-    <div class="mob-ov" id="mobOv" onclick="_closeSb()"></div>
-
-    <!-- ────────── SIDEBAR ────────── -->
-    <aside class="sb" id="sb">
-      <div class="sb-hd">
-        <div class="sb-brand">
-          <img src="https://lh3.googleusercontent.com/d/1H_eLljrOQ03gk1CXoB_odFrtjOdjTW26" alt="KBN Designs"
-            onerror="this.style.display='none'">
-          <div>
-            <div class="sb-brand-txt">KBN Designs</div>
-            <div class="sb-brand-ver" style="display:none !important"></div>
-          </div>
-        </div>
-        <div class="sb-prof" onclick="_loadV('profile')">
-          <div class="sb-ava" id="sbAva">
-            <span id="sbAvaInitials">?</span>
-            <div class="online-dot"></div>
-          </div>
-          <div class="sb-prof-info">
-            <div class="sb-name" id="sbName">KBN Staff</div>
-            <div class="sb-role" id="sbRole">Staff</div>
-          </div>
-          <i class="fas fa-chevron-right" style="font-size:10px;color:#475569;margin-left:auto;flex-shrink:0"></i>
-        </div>
-      </div>
-
-      <nav class="sb-nav" id="sbNav">
-
-        <!-- Main -->
-        <div class="nv-section">
-          <div class="nv-section-label">Main</div>
-          <div class="nv on" id="nv-dash" onclick="_loadV('dash')">
-            <i class="fas fa-chart-pie"></i> Dashboard
-            <span class="nv-tag">Home</span>
-          </div>
-          <div class="nv" id="nv-ann" onclick="_loadV('ann')">
-            <i class="fas fa-bullhorn"></i> Announcements
-            <span class="nv-badge" id="annBadge" style="display:none">0</span>
-          </div>
-        </div>
-
-        <!-- My Work -->
-        <div class="nv-section">
-          <div class="nv-section-label">My Work</div>
-          <div class="nv" id="nv-check" onclick="_loadV('check')">
-            <i class="fas fa-list-check"></i> Checklist
-          </div>
-          <div class="nv" id="nv-deleg" onclick="_loadV('deleg')">
-            <i class="fas fa-people-arrows"></i> Delegation
-          </div>
-          <div class="nv" id="nv-attend" onclick="_loadV('attend')">
-            <i class="fas fa-calendar-check"></i> Attendance
-          </div>
-        </div>
-
-        <!-- Manager section — hidden for staff -->
-        <div class="nv-section" id="mgrNav" style="display:none">
-          <div class="nv-section-label">Manager</div>
-          <div class="nv" id="nv-em" onclick="_loadV('em')">
-            <i class="fas fa-table-cells-large"></i> EM Dashboard
-          </div>
-          <div class="nv" id="nv-empdir" onclick="_loadV('empdir')">
-            <i class="fas fa-address-book"></i> Employee Directory
-          </div>
-          <div class="nv" id="nv-clana" onclick="_loadV('clana')">
-            <i class="fas fa-list-check"></i> Checklist Analytics
-          </div>
-          <div class="nv" id="nv-delana" onclick="_loadV('delana')">
-            <i class="fas fa-diagram-project"></i> Delegation Analytics
-          </div>
-          <div class="nv" id="nv-attana" onclick="_loadV('attana')">
-            <i class="fas fa-user-clock"></i> Attendance Analytics
-          </div>
-          <div class="nv" id="nv-payroll" onclick="_loadV('payroll')">
-            <i class="fas fa-file-invoice-dollar"></i> Salary Sheet
-          </div>
-        </div>
-
-        <hr class="nv-sep">
-
-        <div class="nv" id="nv-profile" onclick="_loadV('profile')">
-          <i class="fas fa-circle-user"></i> My Profile
-        </div>
-        <div class="nv" onclick="_setCacheToggle(!_cacheOk)" title="Toggle data cache" style="font-size:11px">
-          <i class="fas fa-database"></i>
-          <span id="cacheLbl">Cache: <span id="cacheState">auto</span></span>
-        </div>
-        <div class="nv nv-danger" onclick="_soShow()">
-          <i class="fas fa-right-from-bracket"></i> Sign Out
-        </div>
-      </nav>
-
-      <div class="sb-ft">
-        <div class="sb-ft-txt">KBN TaskApp</div>
-        <div class="sb-ft-copy">&copy; 2026 KBN Designs. All rights reserved.</div>
-      </div>
-    </aside>
-
-    <!-- ────────── MAIN CONTENT ────────── -->
-    <div class="main" id="mainArea">
-      <!-- Top Bar -->
-      <header class="topbar">
-        <div class="tb-left">
-          <button class="ico-btn ham" id="hamBtn" onclick="_mobToggleSb()" title="Menu">
-            <i class="fas fa-bars"></i>
-          </button>
-          <button type="button" class="ico-btn sb-toggle" id="sbToggle" onclick="_toggleSbCollapse()"
-            title="Collapse sidebar">
-            <i class="fas fa-angles-left" id="sbToggleIco"></i>
-          </button>
-          <div class="tb-title-wrap">
-            <div class="tb-title" id="tbTitle">Dashboard</div>
-            <div class="tb-breadcrumb" id="tbDate"></div>
-          </div>
-        </div>
-        <div class="tb-right">
-          <!-- Quick search trigger -->
-          <div class="tb-search" onclick="_openGS()" role="button" title="Quick search (⌘K)">
-            <i class="fas fa-search"></i>
-            <span>Search anything...</span>
-            <kbd>⌘K</kbd>
-          </div>
-          <div class="tb-divider"></div>
-          <!-- Notification bell -->
-          <button class="ico-btn" id="ntfBtn" onclick="_toggleNtf()" title="Notifications">
-            <i class="fas fa-bell"></i>
-            <span class="ntf-dot" id="ntfDot" style="display:none"></span>
-          </button>
-          <!-- Dark mode toggle -->
-          <button class="ico-btn" onclick="_toggleDark()" title="Toggle dark mode">
-            <i class="fas fa-moon" id="darkIco"></i>
-          </button>
-          <!-- Refresh current view -->
-          <button class="ico-btn" onclick="_refresh()" title="Refresh page">
-            <i class="fas fa-rotate-right"></i>
-          </button>
-          <!-- Manager: clear GAS cache + force Firebase snapshot -->
-          <button class="ico-btn" id="tbCacheBtn" onclick="_forcePortalCacheClear()"
-            title="Clear server cache & push latest sheet data to Firebase"
-            style="display:none">
-            <i class="fas fa-cloud-arrow-down" id="tbCacheIco"></i>
-          </button>
-        </div>
-      </header>
-
-      <!-- Content pane -->
-      <div id="content"></div>
-    </div>
-  </div><!-- #sApp -->
-
-  <!-- ═══════════════════════════════════════════════════════════
-     OVERLAYS & GLOBAL DIALOGS
-═══════════════════════════════════════════════════════════ -->
-
-  <!-- Sign-out confirmation -->
-  <div class="so-ov" id="soOv" onclick="if(event.target===this)_soHide()">
-    <div class="so-box">
-      <div
-        style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--bg);border-radius:14px;border:1px solid var(--bdr);margin-bottom:16px;text-align:left">
-        <div
-          style="width:40px;height:40px;border-radius:50%;background:var(--P);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;flex-shrink:0">
-          <i class="fas fa-user" style="font-size:15px"></i>
-        </div>
-        <div style="min-width:0">
-          <div id="soUserName" style="font-size:14px;font-weight:800;color:var(--tx)">—</div>
-          <div id="soUserDept" style="font-size:12px;color:var(--tx2);margin-top:2px">Staff</div>
-        </div>
-      </div>
-      <div style="font-size:32px;margin-bottom:8px;text-align:center">👋</div>
-      <h3 style="text-align:center">Sign Out?</h3>
-      <p style="text-align:center;font-size:13px;color:var(--tx3)">You'll be returned to the login screen.</p>
-      <div class="so-btns">
-        <button class="btn btn-outline" onclick="_soHide()"><i class="fas fa-times"></i> Cancel</button>
-        <button class="btn btn-red" onclick="_signOut()"><i class="fas fa-sign-out-alt"></i> Sign Out</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal overlay + box -->
-  <div class="modal-ov" id="mOv" class="modal-ov" onclick="if(event.target===this)_closeModal()">
-    <div class="modal-box" id="modal" style="display:none">
-      <div class="modal-title" id="mTitle">Confirm</div>
-      <div class="modal-body" id="mBody"></div>
-      <div class="modal-foot" id="mFoot"></div>
-    </div>
-  </div>
-
-  <!-- Notification panel -->
-  <div class="ntf-panel" id="ntfPanel">
-    <div class="ntf-hd">
-      <div class="ntf-hd-title">
-        <i class="fas fa-bell" style="color:var(--O)"></i>
-        Notifications
-        <span class="ntf-count" id="ntfCnt" style="display:none">0</span>
-      </div>
-      <button class="btn btn-ghost btn-xs" onclick="_markAllRead()">Mark all read</button>
-    </div>
-    <div class="ntf-list" id="ntfList">
-      <div class="ntf-empty">
-        <i class="fas fa-bell-slash" style="font-size:22px;display:block;margin-bottom:10px;opacity:.4"></i>
-        No notifications yet
-      </div>
-    </div>
-    <div class="ntf-ft">
-      <button class="btn btn-ghost btn-xs" style="width:100%;color:var(--tx2)" onclick="_clearNtfs()">
-        <i class="fas fa-trash"></i> Clear all
-      </button>
-    </div>
-  </div>
-
-  <!-- Global search overlay -->
-  <div class="gs-overlay" id="gsOv" onclick="if(event.target===this)_closeGS()">
-    <div class="gs-dialog">
-      <div class="gs-inp-wrap">
-        <i class="fas fa-search"></i>
-        <input class="gs-inp" id="gsInput" placeholder="Search employees, tasks, announcements..."
-          oninput="_gsSearch(this.value)" onkeydown="_gsKey(event)" autocomplete="off">
-        <button class="gs-esc" onclick="_closeGS()">ESC</button>
-      </div>
-      <div class="gs-results" id="gsResults">
-        <div class="gs-empty">
-          <i class="fas fa-search"></i>
-          Start typing to search...
-        </div>
-      </div>
-      <div class="gs-ft">
-        <div class="gs-hint"><kbd class="gs-kbd">↑↓</kbd> Navigate</div>
-        <div class="gs-hint"><kbd class="gs-kbd">↵</kbd> Select</div>
-        <div class="gs-hint"><kbd class="gs-kbd">ESC</kbd> Close</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Toast notification -->
-  <div id="toast"></div>
-
-  <!-- ═══════════════════════════════════════════════════════════
-     JAVASCRIPT ENGINE
-═══════════════════════════════════════════════════════════ -->
-  <script src="core.js?v=33"></script>
-  <!-- ── Mobile Bottom Navigation ── -->
-  <nav class="mob-nav" id="mobNav" aria-label="Mobile navigation" style="display:none">
-    <div class="mob-nav-inner">
-      <button class="mob-nav-item active" id="mbn-home" onclick="_mbNav('dash')" aria-label="Home">
-        <span class="mob-nav-pill"><i class="fas fa-house"></i></span>
-        <span>Home</span>
-      </button>
-      <button class="mob-nav-item" id="mbn-check" onclick="_mbNav('check')" aria-label="Tasks">
-        <span class="mob-nav-pill"><i class="fas fa-list-check"></i></span>
-        <span>Tasks</span>
-      </button>
-      <button class="mob-nav-item" id="mbn-attend" onclick="_mbNav('attend')" aria-label="Attend">
-        <span class="mob-nav-pill"><i class="fas fa-clock"></i></span>
-        <span>Attend</span>
-      </button>
-      <button class="mob-nav-item" id="mbn-deleg" onclick="_mbNav('deleg')" aria-label="Delegate">
-        <span class="mob-nav-pill"><i class="fas fa-people-arrows"></i></span>
-        <span>Delegate</span>
-      </button>
-      <button class="mob-nav-item" id="mbn-profile" onclick="_mbNav('profile')" aria-label="Profile">
-        <span class="mob-nav-pill"><i class="fas fa-circle-user"></i></span>
-        <span>Me</span>
-      </button>
-    </div>
-  </nav>
-  <div class="safe-bot"></div>
+<nav>
+<div class="brand"><i class="fa-solid fa-truck"></i>Challan</div>
+<div class="user"><span class="av">AU</span><span>Admin User<small>ADMIN</small></span></div>
+<div class="sec">CHALLAN WORKSPACE</div>
+<button data-v="dash"><i class="fa-solid fa-chart-pie"></i>Dashboard</button>
+<button data-v="list"><i class="fa-solid fa-file-lines"></i>Challans</button>
+<button data-v="form"><i class="fa-solid fa-circle-plus"></i>New Challan</button>
+<button data-v="pending"><i class="fa-solid fa-truck-fast"></i>Pending Deliveries</button>
+<button data-v="clients"><i class="fa-solid fa-address-book"></i>Clients Master</button>
+<div class="sec">INSIGHTS</div>
+<button data-v="stats"><i class="fa-solid fa-chart-line"></i>Challan Analytics</button>
+<button data-v="set"><i class="fa-solid fa-gear"></i>Settings &amp; Backup</button>
+</nav>
+<div class="wrap">
+<header><div><b id="title"></b><div class="mut" id="subt"></div></div><div class="row"><input id="gs" placeholder="Search challans, clients, items…"><button class="btn o" data-v="pending" title="Pending deliveries"><i class="fa-solid fa-bell"></i></button><button class="btn o" id="dark" title="Theme"><i class="fa-solid fa-moon"></i></button><button class="btn o" data-a="refresh" title="Refresh"><i class="fa-solid fa-rotate"></i></button></div></header>
+<main id="main"></main>
+</div>
+<div id="print"></div>
+<script>
+const KEY='kbn_challan_v1';
+let db={list:[],seq:0,co:{name:'KBN DESIGNS',address:'858, Club Drive Road, Ghitorni, New Delhi 110030',contact:'9718662433, 8882553403',gstin:'07FAYPS7122E1Z5',email:'kbndesigns1@gmail.com, kbndesigns.acc2019@gmail.com',terms:'SUBJECT TO DELHI JURISDICTION ONLY.'}},dark=false;
+try{db=Object.assign(db,JSON.parse(localStorage.getItem(KEY))||{});dark=localStorage.getItem(KEY+'d')==='1'}catch(e){}
+if(db.co.terms==='Goods received in good condition.')db.co.terms='SUBJECT TO DELHI JURISDICTION ONLY.';
+db.seq=Math.max(db.seq,7096);
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const day=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const dmy=s=>s?s.split('-').reverse().join('-'):'';
+const qty=c=>c.items.reduce((a,i)=>a+(+i.qty||0),0);
+const amt=c=>c.items.reduce((a,i)=>a+(+i.qty||0)*(+i.rate||0),0);
+const inr=n=>'₹'+n.toLocaleString('en-IN',{maximumFractionDigits:2});
+const TYPES=['Delivery','Returnable','Job work','Sample'],ST=['Pending','Delivered','Returned','Cancelled'];
+const F=[['no','Challan no. (khali = auto)'],['category','Goods category (e.g. FURNISHING FABRIC)'],['madeBy','Made by'],['checkedBy','Checked by'],['code','Top code (upar right wala)'],['date','Date','date'],['type','Challan type',TYPES],['status','Status',ST],['client','Client name *'],['company','Company'],['phone','Phone'],['gstin','Client GSTIN'],['address','Delivery address'],['ref','Against PI / OR no.'],['project','Project'],['vehicle','Vehicle no.'],['driver','Driver / transporter'],['sales','Salesperson'],['remarks','Remarks']];
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){alert('Save nahi hua. Browser storage band ya full hai.');return false}}
+const opts=(a,v)=>a.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('');
+const table=(l)=>l.length?`<table><tr><th>No.<th>Date<th>Client<th>Type<th>Qty<th>Status<th></tr>${l.map(c=>`<tr><td>${esc(c.no)}<td>${dmy(c.date)}<td>${esc(c.client)}<br><small>${esc(c.company)}</small><td>${esc(c.type)}<td>${qty(c)}<td><select data-st="${esc(c.no)}">${opts(ST,c.status)}</select><td><button class="btn o" data-a="print" data-n="${esc(c.no)}">Print / PDF</button> <button class="btn o" data-a="edit" data-n="${esc(c.no)}">Edit</button> <button class="btn o r" data-a="del" data-n="${esc(c.no)}">Delete</button>`).join('')}</table>`:'Koi challan nahi mila. “New challan” se banayein.';
+function clientList(){const m={};db.list.forEach(c=>{const k=(c.client+'|'+c.company).toLowerCase();(m[k]=m[k]||{...c,count:0}).count++});return Object.values(m).sort((a,b)=>b.count-a.count)}
+const graphs=()=>`<div class="two-col"><div class="card"><div class="head"><b>Challan Trend ${new Date().getFullYear()}</b><select id="mode" style="width:auto"><option value="n">Challans</option><option value="q">Quantity</option></select></div><div class="cv"><canvas id="trend"></canvas></div></div><div class="card"><b>Delivery Status Distribution</b><div class="cv"><canvas id="donut"></canvas></div></div></div>`;
+let charts=[];
+function draw(){charts.forEach(c=>c.destroy());charts=[];if(!window.Chart||!$('#trend'))return;
+const q=$('#mode').value==='q',y=String(new Date().getFullYear()),data=Array(12).fill(0);
+db.list.forEach(c=>{if(c.status!=='Cancelled'&&c.date.startsWith(y))data[+c.date.slice(5,7)-1]+=q?qty(c):1});
+charts=[new Chart($('#trend'),{type:'line',data:{labels:'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '),datasets:[{data,borderColor:'#4f46e5',backgroundColor:'rgba(79,70,229,.12)',fill:true,tension:.35,pointRadius:5,pointBackgroundColor:'#4f46e5'}]},options:{maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}}),
+new Chart($('#donut'),{type:'doughnut',data:{labels:ST,datasets:[{data:ST.map(s=>db.list.filter(c=>c.status===s).length),backgroundColor:['#d97706','#059669','#4f46e5','#dc2626']}]},options:{maintainAspectRatio:false,cutout:'72%',plugins:{legend:{position:'right'}}}})]}
+const TITLES={dash:['Dashboard','Challan summary & recent activity'],list:['Challans','All delivery challans'],form:['New Challan','Create a delivery challan'],pending:['Pending Deliveries','Challans not yet delivered'],clients:['Clients Master','Clients from saved challans'],stats:['Challan Analytics','Trend & status'],set:['Settings','Company details & backup']};
+let view='dash';
+const views={
+dash(){const live=db.list.filter(c=>c.status!=='Cancelled'),n=x=>db.list.filter(c=>c.status===x).length,sum=l=>Math.round(l.reduce((a,c)=>a+qty(c),0)*100)/100,top=clientList().slice(0,4);
+return `<div class="head"><div><h2>Challan Dashboard</h2><div class="mut">Live summary of challans, deliveries &amp; clients</div></div><div class="row"><button class="btn o" data-a="csv"><i class="fa-solid fa-download"></i> Export CSV</button><button class="btn" data-v="form">+ New Challan</button></div></div>
+<div class="grid">${[['Total Challans','file-lines',db.list.length,n('Pending')+' open / pending'],['Total Quantity','boxes-stacked',sum(live),'Across '+clientList().length+' clients (all units)'],['Delivered','circle-check',n('Delivered'),sum(db.list.filter(c=>c.status==='Delivered'))+' qty delivered'],['Pending Delivery','clock',n('Pending'),sum(db.list.filter(c=>c.status==='Pending'))+' qty pending']].map(x=>`<div class="card stat"><span>${x[0]}<i class="fa-solid fa-${x[1]}"></i></span><b>${x[2]}</b><small>${x[3]}</small></div>`).join('')}</div>
+${graphs()}<div class="two-col"><div class="card"><div class="head"><b>Recent Challans</b><button class="btn o" data-v="list">View All</button></div>${table(db.list.slice(0,5))}</div><div class="card"><div class="head"><b>Top Clients</b><button class="btn o" data-v="pending">Pending</button></div>${top.map(c=>`<p style="margin-bottom:12px"><b>${esc(c.client)}</b><br><span class="mut">${c.count} challan</span></p>`).join('')||'Abhi koi client nahi.'}</div></div>`},
+pending(){return `<div class="head"><h2>Pending Deliveries</h2></div><div class="card">${table(db.list.filter(c=>c.status==='Pending'))}</div>`},
+stats(){return `<div class="head"><h2>Challan Analytics</h2></div>${graphs()}`},
+list(){return `<h2>Challans</h2><div class="row"><input id="q" placeholder="Search number, client, item"><select id="fs"><option value="">All status</option>${opts(ST)}</select><button class="btn o" data-a="csv">Export CSV</button></div><div class="card" id="res">${table(db.list)}</div>`},
+clients(){const l=clientList();return `<h2>Clients</h2><div class="card">${l.length?'<table><tr><th>Name<th>Company<th>Phone<th>Address<th>Challans</tr>'+l.map(c=>`<tr><td>${esc(c.client)}<td>${esc(c.company)}<td>${esc(c.phone)}<td>${esc(c.address)}<td>${c.count}`).join('')+'</table>':'Challan save karte hi client yahan aa jayega.'}</div>`},
+set(){return `<h2>Settings &amp; backup</h2><div class="card grid">${Object.keys(db.co).map(k=>`<label>${k}<input data-co="${k}" value="${esc(db.co[k])}"></label>`).join('')}</div><div class="row"><button class="btn" data-a="backup">Download backup</button><label class="btn o">Restore backup<input type="file" id="rs" accept=".json" hidden></label></div>`}
+};
+let editing=null;
+const row=(i={})=>`<tr><td><input class="d" data-k="desc" value="${esc(i.desc)}"><td><input data-k="hsn" value="${esc(i.hsn)}"><td><input data-k="qty" type="number" min="0" step="any" value="${esc(i.qty??1)}"><td><input data-k="unit" value="${esc(i.unit??'MTR')}"><td><input data-k="rate" type="number" min="0" step="any" value="${esc(i.rate)}"><td><button type="button" class="btn o r" data-a="rm">✕</button>`;
+views.form=()=>{const c=editing||{date:day(),items:[{}]};const names=[...new Set(db.list.map(x=>x.client))];return `<h2>${editing?'Edit '+esc(c.no):'New challan'}</h2><form id="f"><div class="card grid">${F.map(([k,l,t])=>`<label>${l}${Array.isArray(t)?`<select name="${k}">${opts(t,c[k])}</select>`:`<input name="${k}" type="${t||'text'}" value="${esc(c[k])}" ${k==='client'?'required list="cl"':''} ${k==='date'?'required':''}>`}</label>`).join('')}</div><datalist id="cl">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist><div class="card"><table id="items"><tr><th>Description<th>HSN<th>Qty<th>Unit<th>Rate (optional)<th></tr>${c.items.map(row).join('')}</table><p style="margin-top:10px"><button type="button" class="btn o" data-a="add">Add item</button></p></div><button class="btn">Save challan</button></form>`};
+const online=!!(window.google&&google.script);
+let key='';try{key=localStorage.getItem(KEY+'p')||''}catch(e){}
+function api(fn,args,ok){
+if(!key){key=prompt('App password likhein')||'';if(!key){$('#main').textContent='Password ke bina data nahi khulega. Page reload karein.';return}}
+document.body.style.cursor='wait';
+google.script.run.withSuccessHandler(r=>{document.body.style.cursor='';try{localStorage.setItem(KEY+'p',key)}catch(e){}ok&&ok(r)}).withFailureHandler(e=>{document.body.style.cursor='';$$('#f button.btn:not([type])').forEach(b=>b.disabled=false);if(e.message.includes('WRONG_PASSWORD')){key='';alert('Galat password');api(fn,args,ok)}else alert('Error: '+e.message)})[fn](key,...args)}
+const load=()=>api('getData',[],d=>{db=d;editing=null;go(view==='form'?'list':view)});
+let timer;
+function go(v){view=v;$('#title').textContent=TITLES[v][0];$('#subt').textContent=TITLES[v][1];$('#main').innerHTML=views[v]();draw();$$('nav [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));scrollTo(0,0)}
+function sheet(c){const o=db.co,units=[...new Set(c.items.map(i=>String(i.unit||'').trim().toUpperCase()))],total=Math.round(qty(c)*1000)/1000;
+const line=(x='',y='',z='',q='',u='')=>`<tr><td class="c">${x}<td colspan="2">${y}<td class="c">${z}<td class="c">${q}<td class="c">${u}</tr>`;
+let rows=line()+c.items.map((i,n)=>line(n+1,esc(i.desc),esc(i.hsn),esc(i.qty),esc(i.unit))).join('');
+if(c.category)rows+=line()+line('',`<div class="c b"><u>${esc(c.category)}</u></div>`);
+rows+=line().repeat(Math.max(1,20-c.items.length));
+return `<div class="copy"><table class="items"><colgroup>${[14.5,21,15.5,13,12,24].map(w=>`<col style="width:${w}%">`).join('')}</colgroup><tbody>
+<tr><td colspan="6" class="head"><div class="g"><span></span><span>GSTIN : ${esc(o.gstin)}</span><span>${esc(c.code)}</span></div><div class="t">DELIVERY CHALLAN</div><div class="nm">${esc(o.name)}</div>${esc(o.address)}<br>Tel. : ${esc(o.contact)} email : ${esc(o.email)}</tr>
+<tr><td colspan="4" rowspan="2" style="border:1px solid #000;vertical-align:top"><i>DELIVERY DETAILS:-</i><br><br><b>${[c.client,c.company,c.address,c.phone,c.gstin&&'GSTIN: '+c.gstin].filter(Boolean).map(esc).join('<br>')}</b><td colspan="2" class="c b" style="border:1px solid #000;height:80px">CHALLAN NO.:-${esc(c.no)}</tr>
+<tr><td colspan="2" class="c b" style="border:1px solid #000;height:65px">Dated:- ${dmy(c.date).replace(/-/g,'/')}</tr>
+<tr><td colspan="4" class="c b" style="border:1px solid #000">AGAINST PI :-${esc(c.ref)}<td colspan="2" style="border:1px solid #000"></tr>
+<tr><th>Sr. NO.<th colspan="2">DESCRIPTION OF GOODS<th>HSN /SAC CODE<th>QTY.<th>UNIT</tr>${rows}
+<tr class="b"><td style="border-top:1px solid #000"><td colspan="2" style="border-top:1px solid #000"><td style="border:1px solid #000">TOTAL<td class="c" style="border:1px solid #000">${units.length>1?'':total}<td class="c" style="border:1px solid #000">${units.length>1?'':esc(units[0])}</tr>
+<tr class="b"><td colspan="3" style="border:1px solid #000;height:55px"><u>MADE BY: ${esc(c.madeBy)}</u><td colspan="3" style="border:1px solid #000"><u>CHECKED BY</u> ${esc(c.checkedBy)}</tr>
+<tr><td colspan="6" style="border:1px solid #000;height:75px"><b><u>We are pleased to receive the Items mentioned above:</u></b><br><br><br>RECEIVER'S SIGNATURE</tr>
+<tr><td colspan="4" style="border:1px solid #000;vertical-align:top;height:100px"><u>TERMS &amp; CONDITIONS:</u><br><br>${esc(o.terms)}<td colspan="2" class="c b" style="border:1px solid #000">for ${esc(o.name)}<br><br><br>AUTHORISED SIGNATORY</tr>
+</tbody></table></div>`}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
+document.addEventListener('click',e=>{
+const b=e.target.closest('button');if(!b)return;const{v,a,n}=b.dataset,c=db.list.find(x=>x.no===n);
+if(v){editing=null;go(v)}
+if(b.id==='dark'){dark=document.body.classList.toggle('dark');try{localStorage.setItem(KEY+'d',dark?1:0)}catch(e){}}
+if(a==='refresh'&&online)load();else if(a==='refresh'){try{db=Object.assign(db,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}go(view)}
+if(a==='add')$('#items tbody').insertAdjacentHTML('beforeend',row());
+if(a==='rm'&&$$('#items tr').length>2)b.closest('tr').remove();
+if(a==='edit'){editing=c;go('form')}
+if(a==='del'&&confirm(c.no+' delete karein?')){if(online)api('deleteChallan',[c.no],load);else{db.list=db.list.filter(x=>x!==c);save();go('list')}}
+if(a==='print'){$('#print').innerHTML=sheet(c);print()}
+if(a==='backup')download('challan-backup-'+day()+'.json',JSON.stringify(db),'application/json');
+if(a==='csv'){const q=x=>{x=String(x??'');if(/^[=+\-@]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"'};download('challans.csv','\ufeff'+[['No','Date','Type','Status','Client','Company','Vehicle','Items','Qty','Amount'],...db.list.map(c=>[c.no,c.date,c.type,c.status,c.client,c.company,c.vehicle,c.items.map(i=>i.desc+' x '+i.qty).join('; '),qty(c),amt(c)])].map(r=>r.map(q).join(',')).join('\n'),'text/csv')}
+});
+document.addEventListener('submit',e=>{
+e.preventDefault();
+const data=Object.fromEntries(new FormData(e.target));
+data.items=$$('#items tr').slice(1).map(tr=>Object.fromEntries([...tr.querySelectorAll('input')].map(i=>[i.dataset.k,i.value]))).filter(i=>i.desc.trim());
+if(!data.items.length)return alert('Kam se kam ek item ka description likhein.');
+if(online){e.target.querySelector('button.btn:not([type])').disabled=true;return api('saveChallan',[data,editing?editing.no:''],()=>{view='list';load()})}
+data.no=data.no.trim()||(editing?editing.no:'');
+if(data.no&&db.list.some(c=>c!==editing&&c.no===data.no))return alert('Yeh challan number pehle se hai.');
+if(!data.no){do data.no=String(++db.seq);while(db.list.some(c=>c.no===data.no))}else if(/^\d+$/.test(data.no))db.seq=Math.max(db.seq,+data.no);
+if(editing)Object.assign(editing,data);else db.list.unshift(data);
+if(save()){editing=null;go('list')}
+});
+document.addEventListener('input',e=>{
+const t=e.target;
+if(t.id==='gs'){const x=t.value;if(view!=='list')go('list');$('#q').value=x;$('#q').dispatchEvent(new Event('input',{bubbles:true}));return}
+if(t.dataset.co){db.co[t.dataset.co]=t.value;if(online){clearTimeout(timer);timer=setTimeout(()=>api('saveSettings',[db.co]),900)}else save()}
+if(t.id==='q'||t.id==='fs'){const q=$('#q').value.toLowerCase(),s=$('#fs').value;$('#res').innerHTML=table(db.list.filter(c=>(!s||c.status===s)&&JSON.stringify(c).toLowerCase().includes(q)))}
+});
+document.addEventListener('change',e=>{
+const t=e.target;
+if(t.dataset.st){db.list.find(c=>c.no===t.dataset.st).status=t.value;if(online)api('setStatus',[t.dataset.st,t.value]);else save();if(view!=='list')go(view)}
+if(t.id==='mode')draw();
+if(t.id==='rs'&&t.files[0])t.files[0].text().then(x=>{const d=JSON.parse(x);if(!Array.isArray(d.list)||!d.co)throw 0;if(confirm('Abhi ka data backup se replace ho jayega. Aage badhein?')){if(online)api('importData',[d],()=>{view='list';load()});else{db=d;save();go('list')}}}).catch(()=>alert('Yeh sahi backup file nahi hai.'));
+});
+document.body.classList.toggle('dark',dark);go('dash');if(online)load();
+</script>
 </body>
-
 </html>
