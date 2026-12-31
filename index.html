@@ -38,8 +38,12 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px so
 .stat b{font-size:28px;display:block;margin:8px 0}
 #items input{min-width:70px;margin:0}#items .d{min-width:220px}
 #print{display:none}
+body.staff [data-a=del],body.staff [data-v=set]{display:none!important}
+#login{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;padding:16px}#login[hidden]{display:none}
+#login form{width:100%;max-width:360px;display:grid;gap:12px}#le{color:var(--R);min-height:18px}
 @media(max-width:700px){body{flex-direction:column}nav{width:auto;height:auto;position:static;flex-direction:row;flex-wrap:wrap}.brand,.user,.sec{display:none}header input{width:180px}main{padding:12px}}
 @media print{
+#login{display:none}
 @page{size:A4;margin:8mm}
 body{display:block;background:#fff;color:#000}nav,.wrap{display:none}#print{display:block}
 .copy{font:13px Calibri,Carlito,Arial,sans-serif;color:#000}
@@ -54,7 +58,7 @@ body{display:block;background:#fff;color:#000}nav,.wrap{display:none}#print{disp
 <body>
 <nav>
 <div class="brand"><i class="fa-solid fa-truck"></i>Challan</div>
-<div class="user"><span class="av">AU</span><span>Admin User<small>ADMIN</small></span></div>
+<div class="user"><span class="av" id="av"></span><span><span id="un"></span><small id="ur"></small></span></div>
 <div class="sec">CHALLAN WORKSPACE</div>
 <button data-v="dash"><i class="fa-solid fa-chart-pie"></i>Dashboard</button>
 <button data-v="list"><i class="fa-solid fa-file-lines"></i>Challans</button>
@@ -64,11 +68,15 @@ body{display:block;background:#fff;color:#000}nav,.wrap{display:none}#print{disp
 <div class="sec">INSIGHTS</div>
 <button data-v="stats"><i class="fa-solid fa-chart-line"></i>Challan Analytics</button>
 <button data-v="set"><i class="fa-solid fa-gear"></i>Settings &amp; Backup</button>
+<button data-a="logout" style="margin-top:auto;color:var(--R)"><i class="fa-solid fa-right-from-bracket"></i>Sign Out</button>
 </nav>
 <div class="wrap">
 <header><div><b id="title"></b><div class="mut" id="subt"></div></div><div class="row"><input id="gs" placeholder="Search challans, clients, items…"><button class="btn o" data-v="pending" title="Pending deliveries"><i class="fa-solid fa-bell"></i></button><button class="btn o" id="dark" title="Theme"><i class="fa-solid fa-moon"></i></button><button class="btn o" data-a="refresh" title="Refresh"><i class="fa-solid fa-rotate"></i></button></div></header>
 <main id="main"></main>
 </div>
+<div id="login" hidden><form id="lf" class="card"><div class="brand"><i class="fa-solid fa-truck"></i>KBN Challan</div>
+<label>Username<input id="lu" autocomplete="username" required></label><label>Password<input id="lp" type="password" autocomplete="current-password" required></label>
+<div id="le"></div><button class="btn">Sign in</button></form></div>
 <div id="print"></div>
 <script>
 const KEY='kbn_challan_v1';
@@ -112,12 +120,26 @@ set(){return `<h2>Settings &amp; backup</h2><div class="card grid">${Object.keys
 let editing=null;
 const row=(i={})=>`<tr><td><input class="d" data-k="desc" value="${esc(i.desc)}"><td><input data-k="hsn" value="${esc(i.hsn)}"><td><input data-k="qty" type="number" min="0" step="any" value="${esc(i.qty??1)}"><td><input data-k="unit" value="${esc(i.unit??'MTR')}"><td><input data-k="rate" type="number" min="0" step="any" value="${esc(i.rate)}"><td><button type="button" class="btn o r" data-a="rm">✕</button>`;
 views.form=()=>{const c=editing||{date:day(),items:[{}]};const names=[...new Set(db.list.map(x=>x.client))];return `<h2>${editing?'Edit '+esc(c.no):'New challan'}</h2><form id="f"><div class="card grid">${F.map(([k,l,t])=>`<label>${l}${Array.isArray(t)?`<select name="${k}">${opts(t,c[k])}</select>`:`<input name="${k}" type="${t||'text'}" value="${esc(c[k])}" ${k==='client'?'required list="cl"':''} ${k==='date'?'required':''}>`}</label>`).join('')}</div><datalist id="cl">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist><div class="card"><table id="items"><tr><th>Description<th>HSN<th>Qty<th>Unit<th>Rate (optional)<th></tr>${c.items.map(row).join('')}</table><p style="margin-top:10px"><button type="button" class="btn o" data-a="add">Add item</button></p></div><button class="btn">Save challan</button></form>`};
-const online=!!(window.google&&google.script);
-let key='';try{key=localStorage.getItem(KEY+'p')||''}catch(e){}
+const API_URL='https://script.google.com/macros/s/AKfycbzIilnj7yomfUgGngDelTEMrsqmVvJ44Cb8Khe-drZHlt_PuV21vwiMH5_8-qwkWN3m8w/exec';
+const online=true;
+db.list=[];
+let key='',me={};try{key=localStorage.getItem(KEY+'t')||'';me=JSON.parse(localStorage.getItem(KEY+'u'))||{}}catch(e){}
+const post=(fn,args)=>fetch(API_URL,{method:'POST',body:JSON.stringify({fn,key,args})}).then(r=>r.json());
+function session(token,user){key=token;me=user;try{localStorage.setItem(KEY+'t',token);localStorage.setItem(KEY+'u',JSON.stringify(user))}catch(e){}}
+function who(){const n=me.name||'';$('#un').textContent=n;$('#ur').textContent=(me.role||'').toUpperCase();$('#av').textContent=n.split(' ').map(x=>x[0]).join('').slice(0,2);document.body.classList.toggle('staff',me.role!=='admin')}
+function showLogin(){session('',{});db.list=[];$('#print').innerHTML='';go('dash');$('#lp').value='';$('#login').hidden=false}
 function api(fn,args,ok){
-if(!key){key=prompt('App password likhein')||'';if(!key){$('#main').textContent='Password ke bina data nahi khulega. Page reload karein.';return}}
+if(!key)return showLogin();
 document.body.style.cursor='wait';
-google.script.run.withSuccessHandler(r=>{document.body.style.cursor='';try{localStorage.setItem(KEY+'p',key)}catch(e){}ok&&ok(r)}).withFailureHandler(e=>{document.body.style.cursor='';$$('#f button.btn:not([type])').forEach(b=>b.disabled=false);if(e.message.includes('WRONG_PASSWORD')){key='';alert('Galat password');api(fn,args,ok)}else alert('Error: '+e.message)})[fn](key,...args)}
+const done=()=>{document.body.style.cursor='';$$('#f button.btn:not([type])').forEach(x=>x.disabled=false)};
+post(fn,args).then(r=>{done();
+if(r.ok)ok&&ok(r.data);
+else if(r.error==='LOGIN_REQUIRED'){showLogin();$('#le').textContent='Session khatam ho gaya. Dobara sign in karein.'}
+else alert('Error: '+r.error)}).catch(()=>{done();alert('Sheet se jawab nahi mila. Internet aur Apps Script deployment check karein, phir Refresh karke dekhein ki save hua ya nahi.')})}
+document.addEventListener('submit',e=>{
+if(e.target.id!=='lf')return;e.preventDefault();
+const btn=e.target.querySelector('button');btn.disabled=true;$('#le').textContent='';
+post('login',[$('#lu').value,$('#lp').value]).then(r=>{if(!r.ok)throw r.error;session(r.data.token,r.data.user);who();$('#lp').value='';$('#login').hidden=true;view='dash';load()}).catch(x=>$('#le').textContent=typeof x==='string'?x:'Server se jawab nahi mila.').finally(()=>btn.disabled=false)});
 const load=()=>api('getData',[],d=>{db=d;editing=null;go(view==='form'?'list':view)});
 let timer;
 function go(v){view=v;$('#title').textContent=TITLES[v][0];$('#subt').textContent=TITLES[v][1];$('#main').innerHTML=views[v]();draw();$$('nav [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));scrollTo(0,0)}
@@ -143,6 +165,7 @@ const b=e.target.closest('button');if(!b)return;const{v,a,n}=b.dataset,c=db.list
 if(v){editing=null;go(v)}
 if(b.id==='dark'){dark=document.body.classList.toggle('dark');try{localStorage.setItem(KEY+'d',dark?1:0)}catch(e){}}
 if(a==='refresh'&&online)load();else if(a==='refresh'){try{db=Object.assign(db,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}go(view)}
+if(a==='logout'){post('logout',[]).catch(()=>{});showLogin()}
 if(a==='add')$('#items tbody').insertAdjacentHTML('beforeend',row());
 if(a==='rm'&&$$('#items tr').length>2)b.closest('tr').remove();
 if(a==='edit'){editing=c;go('form')}
@@ -152,6 +175,7 @@ if(a==='backup')download('challan-backup-'+day()+'.json',JSON.stringify(db),'app
 if(a==='csv'){const q=x=>{x=String(x??'');if(/^[=+\-@]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"'};download('challans.csv','\ufeff'+[['No','Date','Type','Status','Client','Company','Vehicle','Items','Qty','Amount'],...db.list.map(c=>[c.no,c.date,c.type,c.status,c.client,c.company,c.vehicle,c.items.map(i=>i.desc+' x '+i.qty).join('; '),qty(c),amt(c)])].map(r=>r.map(q).join(',')).join('\n'),'text/csv')}
 });
 document.addEventListener('submit',e=>{
+if(e.target.id!=='f')return;
 e.preventDefault();
 const data=Object.fromEntries(new FormData(e.target));
 data.items=$$('#items tr').slice(1).map(tr=>Object.fromEntries([...tr.querySelectorAll('input')].map(i=>[i.dataset.k,i.value]))).filter(i=>i.desc.trim());
@@ -175,7 +199,7 @@ if(t.dataset.st){db.list.find(c=>c.no===t.dataset.st).status=t.value;if(online)a
 if(t.id==='mode')draw();
 if(t.id==='rs'&&t.files[0])t.files[0].text().then(x=>{const d=JSON.parse(x);if(!Array.isArray(d.list)||!d.co)throw 0;if(confirm('Abhi ka data backup se replace ho jayega. Aage badhein?')){if(online)api('importData',[d],()=>{view='list';load()});else{db=d;save();go('list')}}}).catch(()=>alert('Yeh sahi backup file nahi hai.'));
 });
-document.body.classList.toggle('dark',dark);go('dash');if(online)load();
+document.body.classList.toggle('dark',dark);go('dash');who();if(key)load();else showLogin();
 </script>
 </body>
 </html>
